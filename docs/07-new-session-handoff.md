@@ -12,9 +12,9 @@
 
 ## 一句话状态
 
-DSH 0.2.2-rc.5 + dsh-TUI 0.20.1 + ds-harness-remote 0.6.5 自建 Relay 已部署在 Ubuntu 22.04.5 aarch64, 所有数据在 `/mnt/data/dsh`, Web 服务只监听 `127.0.0.1:3080`, Relay 只监听 `127.0.0.1:8080`, LLM 走 pekpik OpenAI 兼容网关, 并应用了 pi-ai thinking 数组兼容补丁。
+DSH 0.2.2-rc.5 + dsh-TUI 0.20.0 + ds-harness-remote 0.6.8 自建 Relay 已部署在 Ubuntu 22.04.5 aarch64, 所有数据在 `/mnt/data/dsh`, Web 服务只监听 `127.0.0.1:3080`, Relay 只监听 `127.0.0.1:8080`, LLM 走 pekpik OpenAI 兼容网关, 并应用了 pi-ai thinking 数组兼容补丁。
 
-> 注意：本文档部分版本号（TUI 0.20.1 / Remote 0.6.5）与机器实测（0.20.0 / 0.6.4）不一致，待对齐。详见 `docs/16-open-issues.md` 第 16.1 节。
+> 版本已对齐：Remote 0.6.8（2026-11-26 升级）、TUI 0.20.0。旧文档误写的 0.20.1/0.6.5 已更正。
 
 ## 必须记住的事实
 

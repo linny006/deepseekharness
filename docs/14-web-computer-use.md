@@ -47,7 +47,7 @@ DSH 的 cua(Computer Use Agent)能力让 AI Agent 在 PTC 会话中获得一组�
   "name": "dsh-profile-web",
   "private": true,
   "dependencies": {
-    "ds-harness-remote": "0.6.4"
+    "ds-harness-remote": "0.6.8"
   },
   "dsh": {
     "profile": {

@@ -23,16 +23,15 @@
 | 组件 | 版本 | 说明 |
 |---|---|---|
 | DeepSeek Harness | 0.2.2-rc.5 | `@deepseek-ai/dsh` |
-| TUI | 0.20.1 | `@deepseek-harness-tui/dsh-tui` |
-| Remote | 0.6.5 | `ds-harness-remote` + 自建 Relay |
-
-> 注意：本文档部分版本号（TUI 0.20.1 / Remote 0.6.5）与机器实测（0.20.0 / 0.6.4）不一致，待对齐。详见 `docs/16-open-issues.md` 第 16.1 节。
-
+| TUI | 0.20.0 | `@deepseek-harness-tui/dsh-tui`（实测；文档旧值 0.20.1 有误） |
+| Remote | 0.6.8 | `ds-harness-remote` + 自建 Relay |
 | 旧 Mobile 插件 | 0.8.8 | `dsh-mobile`，暂保留但未作为入口 |
 | Node.js | 24.22.3 | nvm 安装 |
 | pnpm | 10.34.9 | dsh 用户全局 |
 | LLM 网关 | pekpik | OpenAI 兼容 |
 | 模型 | deepseek-v4-1-flash-1017 | 默认模型 |
+
+> 版本说明：Remote 于 2026-11-26 从 0.6.4 升级到 0.6.8（修复 accessToken 过期后不自动刷新导致手机掉线的问题）。TUI 实测 0.20.0（旧文档误写 0.20.1），见 `docs/16-open-issues.md` 第 16.1 节。
 
 npm dist-tags 历史说明:
 - latest: 0.2.2-rc.1
@@ -43,7 +42,7 @@ npm dist-tags 历史说明:
 
 - dsh-TUI 0.20.1 的 peerDependencies 明确支持 `0.2.2-rc.1` 和 `0.2.2-rc.5`
 - `dsh-mobile` 0.8.8 的 peerDependencies 使用 `*`
-- `ds-harness-remote` 0.6.5 与当前 DSH Web 实机验证可用
+- `ds-harness-remote` 0.6.8 与当前 DSH Web (0.2.2-rc.5) 实机验证可用（peer 要求 cordis >=4.0.1 <5，宿主机实测 4.1.0，满足）
 - TUI 0.20.1 的 headless CLI adapter 白名单硬编码到 `0.2.1-rc.5`
 - 但其交互式 TUI 和 Web UI 可与 `0.2.2-rc.5` 配合, 已实机验证
 - 0.2.2-rc.3 当时未被 TUI 0.20.1 peer 列表覆盖
@@ -99,7 +98,7 @@ npm dist-tags 历史说明:
 
 ## 1.6 手机远程部署
 
-远程访问采用 `ds-harness-remote@0.6.5` 和自建 Relay Server：
+远程访问采用 `ds-harness-remote@0.6.8` 和自建 Relay Server：
 
 ```text
 https://dsh.spectracodeai.com

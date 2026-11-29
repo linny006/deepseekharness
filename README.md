@@ -33,7 +33,7 @@
 |---|---|---|
 | DeepSeek Harness | `0.2.2-rc.2` | `@deepseek-ai/dsh` |
 | TUI | `0.20.0` | `@deepseek-harness-tui/dsh-tui` |
-| Remote | `0.6.4` | `ds-harness-remote` 插件 + 自建 Relay |
+| Remote | `0.6.8` | `ds-harness-remote` 插件 + 自建 Relay |
 | 旧 Mobile 插件 | `0.8.8` | `dsh-mobile`，暂保留但未作为入口 |
 | Node.js | `24.22.3` | nvm 安装在 dsh 用户下 |
 | pnpm | `10.34.9` | 全局安装 |

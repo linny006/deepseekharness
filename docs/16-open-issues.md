@@ -5,28 +5,25 @@
 
 > 原则：这些项都**不紧急且不影响当前 Web 会话能力**，按时间窗口排期处理即可。
 
-## 16.1 文档版本与实际部署不一致（待对齐）
+## 16.1 文档版本与实际部署不一致（已对齐，2026-11-26）
 
-`AGENTS.md` 与多份文档把 TUI / Remote 写成较新版本，但机器上实际安装的是旧版本：
+原问题：`AGENTS.md` 与多份文档把 TUI / Remote 写成较新版本，但机器上实际安装的是旧版本。
 
-| 组件 | 文档声称 | 实测版本 | 备注 |
+**处理结果**：2026-11-26 已完成对齐。
+
+| 组件 | 文档旧值 | 实测版本 | 状态 |
 |---|---|---|---|
 | DSH core (`@deepseek-ai/dsh`) | 0.2.2-rc.5 | 0.2.2-rc.5 | 一致 ✅ |
 | Web bundle (`@deepseek-ai/dsh-web-app`) | 0.2.2-rc.5 | 0.2.2-rc.5 | 一致 ✅ |
-| TUI (`@deepseek-harness-tui/dsh-tui`) | 0.20.1 | **0.20.0** | 不一致 ❌ |
-| Remote (`ds-harness-remote`) | 0.6.5 | **0.6.4** | 不一致 ❌ |
-| `@deepseek-ai/dsh-llm-pi-ai` (web) | — | 0.2.2-rc.5 | 文档未列 |
+| TUI (`@deepseek-harness-tui/dsh-tui`) | 0.20.1（误写） | **0.20.0** | 文档已改为 0.20.0 ✅ |
+| Remote (`ds-harness-remote`) | 0.6.5（误写） | **0.6.8** | 已升级 0.6.4→0.6.8，文档已更新 ✅ |
+| `@deepseek-ai/dsh-llm-pi-ai` (web) | — | 0.2.2-rc.5 | 文档未列（保持） |
 | `@deepseek-ai/dsh-llm-pi-ai` (tui) | — | 0.2.2-rc.2 | 与 web 不同版本，需确认是否有意 |
 | `dsh-mobile` (web bundle) | 未列 | 0.8.8 | 遗留冗余，手机入口已改用 `ds-harness-remote` |
 
-**影响**：仅文档误导，无功能影响。
+**升级详情**：Remote 0.6.4→0.6.8 修复了 accessToken 过期后不自动用 refreshToken 刷新的 bug（表现为手机突然掉线，日志 `connection rejected by account authorization`）。升级中额外修复了两处权限漂移：`.credentials.yaml` 与 `ds-harness-remote` 下 `device.key` 原为 604（其他用户可读），0.6.8 严格校验导致启动失败，已全部 `chmod 600`。
 
-**待办（二选一）**：
-- (a) 把 `AGENTS.md`、`docs/01`、`docs/02`、`docs/07`、`docs/08` 中的版本表述改成实测值；
-- (b) 或把 TUI/Remote 升级到 0.20.1 / 0.6.5，再让文档保持不变。
-  升级前请确认 TUI / Android App / Relay 三端版本兼容（见 `docs/05`）。
-
-**需澄清**：TUI 的 `dsh-llm-pi-ai` 仍是 rc.2，而 web 已是 rc.5 —— 是有意保持还是漏升级？
+**仍待澄清**：TUI 的 `dsh-llm-pi-ai` 仍是 rc.2，而 web 已是 rc.5 —— 是有意保持还是漏升级？
 
 ## 16.2 ACP 外部 Agent 后端未安装（待修复）
 

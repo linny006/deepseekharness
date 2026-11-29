@@ -244,7 +244,7 @@ retryPolicy:
 
 ## 2.9 手机远程访问
 
-当前手机入口是 `ds-harness-remote@0.6.5` + 自建 Relay Server，不再是 `dsh-mobile`。
+当前手机入口是 `ds-harness-remote@0.6.8` + 自建 Relay Server，不再是 `dsh-mobile`。
 
 当前状态:
 - Relay 容器：`dsh-remote-server-server-1`

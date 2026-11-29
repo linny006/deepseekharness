@@ -212,7 +212,7 @@ bash /Users/macai0/Devlop/deepseekharness/scripts/apply-pi-ai-patch.sh
 ```bash
 export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 cd "$HOME/.dsh/profiles/web"
-npm install --save-exact ds-harness-remote@0.6.5
+npm install --save-exact ds-harness-remote@0.6.8
 ```
 
 随后启动 Web（见步骤 8），在 Web UI 的 `Remote` 面板：
@@ -323,7 +323,7 @@ bash /Users/macai0/Devlop/deepseekharness/scripts/verify-deployment-macos.sh
 - 步骤 6 pi-ai 补丁：新增 `scripts/apply-pi-ai-patch-macos.sh`（已提交 fee658d），
   动态发现 pi-ai 副本。Mac 布局下 in-box bundle 只从 dsh 安装目录解析，
   因此实际只有一份 pi-ai（`~/apps/harness`），已打补丁并备份 `.orig`。
-- 步骤 7 remote 插件：`ds-harness-remote@0.6.5` 已装入 web profile，
+- 步骤 7 remote 插件：`ds-harness-remote@0.6.8` 已装入 web profile，
   profile patch 覆盖 `serverUrl: https://dsh.spectracodeai.com`、`deviceName: mac`。
 - 步骤 8/9 Web + launchd：`~/Library/LaunchAgents/com.deepseek.harness.web.plist`
   已加载，`launchctl list` 显示 PID 稳定；只监听 `127.0.0.1:3080`；
@@ -353,7 +353,7 @@ bash /Users/macai0/Devlop/deepseekharness/scripts/verify-deployment-macos.sh
 
 - DSH core 从 `0.2.2-rc.2` 升级到 `0.2.2-rc.5`（`next` 标签）。
 - TUI 从 `0.20.0` 升级到 `0.20.1`。
-- remote 插件从 `0.6.4` 升级到 `0.6.5`。
+- remote 插件从 `0.6.4` 升级到 `0.6.8`（2026-11-26 修复 accessToken 过期不自动刷新）。
 - pi-ai 补丁未受影响（`openai-completions.js` 未被覆盖），`--check` 通过。
 - 新增 `google` 路由，配置了 22 个 Gemini 模型（含 `gemini-4-neon`/`carbon`/`hydrogen`），
   默认模型改为 `gemini-4-neon`。详见 `docs/13-gemini-provider-config.md`。

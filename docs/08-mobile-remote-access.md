@@ -8,7 +8,7 @@
 - 不再通过公网 URL 携带 DSH Web token 登录
 - 不再以 `dsh-mobile` 插件作为手机入口
 
-当前方案为 `ds-harness-remote 0.6.5` 插件、自建 Relay Server、nginx HTTPS 反代和 Cloudflare 橙色云代理。公网域名是：
+当前方案为 `ds-harness-remote 0.6.8` 插件、自建 Relay Server、nginx HTTPS 反代和 Cloudflare 橙色云代理。公网域名是：
 
 ```text
 https://dsh.spectracodeai.com
@@ -53,12 +53,9 @@ DeepSeek Harness Web Profile
 
 | 组件 | 当前版本 | 位置 |
 |---|---:|---|
-| DSH `web` Profile 插件 | `ds-harness-remote@0.6.5` | `/mnt/data/dsh/home/profiles/web` |
+| DSH `web` Profile 插件 | `ds-harness-remote@0.6.8` | `/mnt/data/dsh/home/profiles/web` |
 | Relay Server | 源码构建，容器 `dsh-remote-server-server-1` | `/mnt/data/dsh-remote-server` |
-| Android App | `v0.6.4` | GitHub Releases |
-
-> 注意：本文档部分版本号（TUI 0.20.1 / Remote 0.6.5）与机器实测（0.20.0 / 0.6.4）不一致，待对齐。详见 `docs/16-open-issues.md` 第 16.1 节。
-
+| Android App | `v0.6.7+`（手机已升级；relay 日志中 0.6.4 为历史记录） | GitHub Releases |
 | 浏览器客户端 | Relay Server 自带 `/app` 页面 | `https://dsh.spectracodeai.com` |
 | DSH Web | `0.2.2-rc.5` | systemd `deepseek-harness` |
 | 旧 `dsh-mobile` 插件 | `0.8.8` | 暂保留，未作为手机入口 |
@@ -754,3 +751,59 @@ sudo journalctl -u deepseek-harness -n 100 --no-pager |
 - 3080 和 8080 都只监听 `127.0.0.1`
 - 设备列表中 Host 与手机在线
 - 手机可创建或继续 DSH 会话
+
+## 8.9 升级记录：ds-harness-remote 0.6.4 → 0.6.8（2026-11-26）
+
+### 背景
+
+手机端出现 `connection rejected by account authorization`，排查发现根因是 `ds-harness-remote@0.6.4` 的 `request()` 在 accessToken 过期后收到 relay 返回 401 时不会自动用 refreshToken 刷新，直接抛错被 `handleConnectIncoming` 误判为"授权失败"拒绝手机连接。0.6.5+ 修复了该 bug（401 后自动 `refreshCredentials` 并重试一次）。
+
+### 执行步骤
+
+```bash
+# 1. 备份（profile 用 pnpm，不是 npm）
+sudo tar -czf /mnt/data/dsh/backups/ds-harness-remote-0.6.4-$(date +%Y%m%d%H%M%S).tar.gz \
+  -C /mnt/data/dsh/home/profiles/web \
+  node_modules/ds-harness-remote package.json pnpm-lock.yaml pnpm-workspace.yaml cordis.patch.yml cordis.yml
+
+# 2. 用 pnpm 升级（nodeLinker: hoisted, autoInstallPeers: false）
+cd /mnt/data/dsh/home/profiles/web
+sudo -u dsh pnpm add --save-exact ds-harness-remote@0.6.8
+
+# 3. 重启
+sudo systemctl restart deepseek-harness
+
+# 4. 验证
+sudo journalctl -u deepseek-harness --no-pager -n 80 | grep -E "0\.6\.8|control connection online"
+sudo docker logs --tail 10 dsh-remote-server-server-1 2>&1 | grep "clientVersion.*0.6.8"
+```
+
+### 升级中修复的权限漂移
+
+0.6.8 的安全校验比 0.6.4 严格，启动时发现以下文件为 `604`（其他用户可读）直接拒绝启动：
+
+1. `/home/dsh/.dsh/.credentials.yaml` → `chmod 600`
+2. `/home/dsh/.dsh/ds-harness-remote/servers/*/host/device.key` 和 `client/device.key` → `chmod 600`
+3. 同目录下 `device.json`、`trusted-peers.json`、`server-credentials.json` 一并收紧到 `600`
+
+修复命令：
+
+```bash
+sudo chmod 600 /home/dsh/.dsh/.credentials.yaml
+sudo find /home/dsh/.dsh/ds-harness-remote -type f -name "*.key" -exec chmod 600 {} \;
+sudo find /home/dsh/.dsh/ds-harness-remote -type f \
+  \( -name "server-credentials.json" -o -name "device.json" -o -name "trusted-peers.json" \) \
+  -exec chmod 600 {} \;
+```
+
+### 兼容性确认
+
+- `ds-harness-remote@0.6.8` peer 要求 `cordis >=4.0.1 <5`，宿主机 `cordis 4.1.0`，semver 满足。
+- relay `@dsh-remote/server@0.5.21` 与 0.6.8 协议兼容（双方 `PROTOCOL_VERSION = 1`）。
+- pnpm 安装时出现的 `missing peer @deepseek-ai/cordis` 等警告属于 profile 隔离环境下的误报，核心包从 harness 顶层解析，不影响运行。
+
+### 验证结果
+
+- relay 日志确认 host `clientVersion: 0.6.8` 在线
+- accessToken 自动刷新正常（距过期 49 分钟，refreshToken 到 12-14）
+- 手机端 `5f3bf19b` 在 `trusted-peers.json` 中，无需重新配对

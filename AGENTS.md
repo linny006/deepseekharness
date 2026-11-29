@@ -12,7 +12,7 @@
 ## 版本组合
 - DSH core: @deepseek-ai/dsh@0.2.2-rc.5
 - TUI: @deepseek-harness-tui/dsh-tui@0.20.0 (文档曾写 0.20.1, 实测 0.20.0; 见 docs/16-open-issues.md)
-- Remote: ds-harness-remote@0.6.4 + 自建 Relay Server (文档曾写 0.6.5, 实测 0.6.4; 见 docs/16-open-issues.md)
+- Remote: ds-harness-remote@0.6.8 + 自建 Relay Server (2026-11-26 从 0.6.4 升级; TUI 仍 0.20.0, 见 docs/16-open-issues.md)
 - LLM 网关: pekpik (OpenAI 兼容, https://aiapiv2.pekpik.com/v1)
 
 ## 关键约束

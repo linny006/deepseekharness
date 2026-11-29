@@ -66,7 +66,7 @@ sudo -iu dsh
 dsh plugin --profile web add ds-harness-remote@<version>
 ```
 
-当前 Android App 和自建 Relay Server 使用 0.6.4。升级前必须确认三端版本兼容，并先备份 Relay volume。
+当前 Android App 已升级到 0.6.7+，自建 Relay Server 为 0.5.21。`ds-harness-remote` host 端已于 2026-11-26 从 0.6.4 升级到 0.6.8（修复 accessToken 过期不刷新）。升级前必须确认三端版本兼容，并先备份 Relay volume。
 
 ## 5.6 重新应用 pi-ai 补丁
 
