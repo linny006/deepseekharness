@@ -352,6 +352,80 @@ Relay 设备列表中可能看到两个 `aiapp`：
 
 优先选择显示在线的 `aiapp`。远程方案稳定后，可在 Relay 管理界面清理旧设备记录。清理前确认不会误删当前 Host 或手机。
 
+### 2026-12-14 refresh token 过期场景
+
+即使已经成功授权并使用过，过一段时间（最长 30 天，refresh token 过期）
+如果 DSH 进程刚好在 refresh token 过期后才重启，自动续期也会失败，
+日志同样是 `ACCOUNT_AUTH_REQUIRED`。
+
+这和上面的"首次切换 relay"不是同一故障：
+
+- 首次切换：Relay 上完全没有该 Host 设备
+- refresh 过期：Relay 上有该设备且 `revoked: false`，但旧 token 全部失效
+
+此时 Web UI 的 Remote 面板通常也无法直接"重登"——因为 Host 自己的账号
+登录流程走的是 `host.account.login` 端点，但如果 UI 内的 Host 已经无法
+连上 Server，可能看不到登录按钮。
+
+应急修复（无需 UI，命令行完成）：
+
+```bash
+# 1. 读 relay 账号密码
+. /mnt/data/dsh-remote-server/.env
+
+# 2. 账号登录拿 session token（有效期 8 小时）
+STOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$DSH_SERVER_ACCOUNT\",\"password\":\"$DSH_SERVER_PASSWORD\"}" \
+  | jq -r .token)
+
+# 3. 取现有设备身份（不要重建，否则手机端所有配对都失效）
+DEVJSON=$(sudo -u dsh cat /home/dsh/.dsh/ds-harness-remote/servers/22c362b08529bf99a3e425b7/host/device.json)
+BODY=$(echo "$DEVJSON" | jq -c '{v:1, device:{deviceId, name, role:"host",
+  platform:"linux", identityKey:.publicKey, clientVersion:"0.6.8",
+  harnessVersion:"0.2.2-rc.5"}}')
+
+# 4. 重新注册（同一 deviceId + identityKey + role 会直接签发新 token，
+#    旧 token 被 invalidate，但设备不会被删）
+TOKENS=$(curl -s -X POST http://127.0.0.1:8080/api/v1/devices/register \
+  -H "Authorization: Bearer $STOKEN" \
+  -H 'Content-Type: application/json' -d "$BODY")
+
+# 5. 写回凭据文件（必须用 ServerCredentialStore 写，避免字段缺失）
+echo "$TOKENS" | sudo -u dsh tee /tmp/_reauth_tokens.json > /dev/null
+sudo -u dsh chmod 600 /tmp/_reauth_tokens.json
+
+sudo -u dsh /home/dsh/.nvm/versions/node/v24.22.3/bin/node --input-type=module -e '
+const m = await import("/mnt/data/dsh/home/profiles/web/node_modules/ds-harness-remote/dist/index.js");
+const fs = await import("fs");
+const dir = m.serverStorageDirectory("/home/dsh/.dsh/ds-harness-remote",
+  "https://dsh.spectracodeai.com", "host");
+const id = await new m.IdentityStore({directory:dir, role:"host"}).loadExisting();
+const tok = JSON.parse(fs.readFileSync("/tmp/_reauth_tokens.json","utf8"));
+const s = new m.ServerCredentialStore(dir);
+await s.save({serverUrl:"https://dsh.spectracodeai.com", deviceId:id.deviceId,
+  schemaVersion:1, authorizationMethod:"owned_device",
+  account:"owner@spectracodeai.com", ...tok});
+'
+
+sudo find /tmp -maxdepth 1 -name '_reauth_tokens.json' -delete
+
+# 6. 重启 DSH
+sudo systemctl restart deepseek-harness
+sleep 10
+sudo journalctl -u deepseek-harness --no-pager --since '2 min ago' \
+  | grep 'server control connection online'
+```
+
+修复后手机端无需重新登录，原配对直接恢复。
+
+**不要**做的事：
+
+- 不要删除 `device.json` / `device.key`（会生成新 deviceId，手机需重扫）
+- 不要删除 relay `state.json`（会丢失所有设备与配对）
+- 不要调用 `/api/v1/devices/self` 的 DELETE（会吊销当前 Host）
+- 不要在 `.env` 里随意改密码
+
 ## 8.9 其他常见错误
 
 ### 登录失败

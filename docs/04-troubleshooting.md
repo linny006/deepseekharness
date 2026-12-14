@@ -191,3 +191,87 @@ sudo sshd -t
 ```
 
 修复后从其他机器重新测试连接。该问题会让所有 SSH 登录失效，务必避免再次改动家目录权限。
+
+## 4.12 Remote Host 授权过期（ACCOUNT_AUTH_REQUIRED）
+
+### 现象
+
+DSH Web / 手机端无法连接本机 Host，DSH 日志反复出现：
+
+```text
+[ds-harness-remote] server control connection failed
+{"code":"ACCOUNT_AUTH_REQUIRED","retryable":false,"status":401}
+
+[ds-harness-remote] Host authorization failed. Authorize this Host again
+from a Remote client or in Remote settings.
+```
+
+### 根因
+
+本机 Relay 是自建 `dsh-remote-server`（`https://dsh.spectracodeai.com`）。
+Host 设备的 access token 有效期约 1 小时，refresh token 有效期约 30 天。
+如果 DSH 进程在 refresh token 也过期之后才重启，无法自动续期，需要重新授权。
+
+检查凭据文件中的过期时间戳：
+
+```bash
+sudo -u dsh cat \
+  /home/dsh/.dsh/ds-harness-remote/servers/22c362b08529bf99a3e425b7/host/server-credentials.json \
+  | jq '{accessTokenExpiresAt, refreshTokenExpiresAt}'
+```
+
+时间戳是毫秒 Unix epoch。
+
+### 修复思路
+
+本 Relay 版本（0.1.0 / 自建）中，`register-owned-role` 要求 Bearer 里放的是
+**另一个已授权设备**的 accessToken，不是账号登录 session token；账号登录
+session token 走 `/api/v1/devices/register`（非 owned-role）即可重新签发同一
+deviceId + 同一 identityKey 的 host token。
+
+修复使用以下顺序：
+
+1. 用 Relay 账号密码调 `/api/v1/auth/login`，取 session token
+2. 用该 token 调 `/api/v1/devices/register`，重新注册同一 Host 设备（带
+   `clientVersion`、`harnessVersion`，schema 是 `.strict()`，字段不能多也不能少）
+3. 把返回的新 `accessToken` / `refreshToken` 写回
+   `server-credentials.json`，`authorizationMethod` 保持 `owned_device`
+4. 重启 `deepseek-harness`
+
+关键请求示例：
+
+```bash
+BODY=$(jq -c '{v:1, device:{deviceId, name, role:"host", platform:"linux",
+  identityKey:.publicKey, clientVersion:"0.6.8", harnessVersion:"0.2.2-rc.5"}}'
+  /home/dsh/.dsh/ds-harness-remote/servers/22c362b08529bf99a3e425b7/host/device.json)
+
+curl -s -X POST http://127.0.0.1:8080/api/v1/devices/register \
+  -H "Authorization: Bearer $ACCOUNT_SESSION_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d "$BODY"
+```
+
+`clientVersion` 是必填字段（0.6.8），`harnessVersion` 可选。
+身份文件 `device.json` + `device.key` 不需要重建。
+
+写回凭据推荐用插件自带的 `ServerCredentialStore.save()`，避免手拼字段名。
+
+### 验证
+
+```bash
+sudo systemctl restart deepseek-harness
+sleep 10
+sudo journalctl -u deepseek-harness --no-pager --since '2 min ago' \
+  | grep 'server control connection online'
+```
+
+### 相关文件
+
+```text
+/home/dsh/.dsh/ds-harness-remote/servers/<server-hash>/host/device.json
+/home/dsh/.dsh/ds-harness-remote/servers/<server-hash>/host/device.key
+/home/dsh/.dsh/ds-harness-remote/servers/<server-hash>/host/server-credentials.json
+/mnt/data/dsh-remote-server/.env
+```
+
+凭据文件权限保持 600，属主 dsh。`.env` 里的 Relay 密码不进 Git。
